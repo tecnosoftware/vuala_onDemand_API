@@ -1,0 +1,33 @@
+Generic single-database configuration for Alembic migrations.
+
+## Comandos útiles de Alembic
+
+### Crear una nueva migración (automática)
+```bash
+alembic revision --autogenerate -m "descripción del cambio"
+```
+
+### Crear una nueva migración (manual)
+```bash
+alembic revision -m "descripción del cambio"
+```
+
+### Aplicar migraciones
+```bash
+alembic upgrade head
+```
+
+### Revertir la última migración
+```bash
+alembic downgrade -1
+```
+
+### Ver historial de migraciones
+```bash
+alembic history
+```
+
+### Ver estado actual
+```bash
+alembic current
+```
