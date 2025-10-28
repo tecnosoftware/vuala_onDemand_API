@@ -3,14 +3,10 @@ Capa de servicio para la lógica de negocio de usuarios.
 """
 from typing import Optional, List, Dict
 from sqlalchemy.orm import Session, joinedload
-from passlib.context import CryptContext
+import bcrypt
 from app.models.user import User
 from app.schemas.user import UserCreate, UserUpdate
 from app.core.db_factory import RepositoryFactory
-
-
-# Contexto para hashear contraseñas
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 
 class UserService:
@@ -22,11 +18,20 @@ class UserService:
     
     def _hash_password(self, password: str) -> str:
         """Hashea una contraseña."""
-        return pwd_context.hash(password)
+        password_bytes = password.encode('utf-8')
+        salt = bcrypt.gensalt(rounds=12)
+        hashed = bcrypt.hashpw(password_bytes, salt)
+        return hashed.decode('utf-8')
     
     def _verify_password(self, plain_password: str, hashed_password: str) -> bool:
         """Verifica una contraseña."""
-        return pwd_context.verify(plain_password, hashed_password)
+        try:
+            password_bytes = plain_password.encode('utf-8')
+            hash_bytes = hashed_password.encode('utf-8')
+            return bcrypt.checkpw(password_bytes, hash_bytes)
+        except Exception as e:
+            print(f"Error verificando contraseña: {e}")
+            return False
     
     def create_user(self, user_data: UserCreate) -> User:
         """
@@ -164,7 +169,7 @@ class UserService:
         if not user:
             return None
         
-        if not self._verify_password(password, user.hashed_password):
+        if not self._verify_password(password, user.password):
             return None
         
         return user

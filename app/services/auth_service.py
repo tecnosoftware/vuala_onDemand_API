@@ -3,7 +3,7 @@ Capa de servicio para la lógica de negocio de autenticación.
 """
 from typing import Optional, Tuple
 from sqlalchemy.orm import Session
-from passlib.context import CryptContext
+import bcrypt
 from app.models.user import User
 from app.models.customer import Customer
 from app.schemas.auth import RegisterRequest, LoginRequest
@@ -13,9 +13,6 @@ from app.utils.auth_helpers import (
     generate_unique_dni,
     get_customer_role_id
 )
-
-
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 
 class AuthService:
@@ -34,7 +31,10 @@ class AuthService:
         Returns:
             Contraseña hasheada
         """
-        return pwd_context.hash(password)
+        password_bytes = password.encode('utf-8')
+        salt = bcrypt.gensalt(rounds=12)
+        hashed = bcrypt.hashpw(password_bytes, salt)
+        return hashed.decode('utf-8')
     
     def _verify_password(self, plain_password: str, hashed_password: str) -> bool:
         """
@@ -47,7 +47,14 @@ class AuthService:
         Returns:
             True si coinciden, False si no
         """
-        return pwd_context.verify(plain_password, hashed_password)
+        try:
+            password_bytes = plain_password.encode('utf-8')
+            hash_bytes = hashed_password.encode('utf-8')
+            return bcrypt.checkpw(password_bytes, hash_bytes)
+        except Exception as e:
+            # Cualquier error, retornar False
+            print(f"Error verificando contraseña: {e}")
+            return False
     
     def register_user(self, register_data: RegisterRequest) -> Tuple[User, Customer]:
         """
