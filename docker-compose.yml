@@ -1,7 +1,6 @@
 services:
   # Servicio de FastAPI
-  # Nota: Este contenedor se conecta a una base de datos PostgreSQL externa
-  # Configura DATABASE_URL en el archivo .env con tu conexión a la base de datos
+  # Se conecta a PostgreSQL que está en otro proyecto Docker
   api:
     build:
       context: .
