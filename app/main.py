@@ -6,7 +6,19 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.config.settings import settings
 from app.core.database import db_connection, Base
-from app.routes import user_routes, health_routes
+from app.routes import (
+    user_routes,
+    health_routes,
+    role_routes,
+    customer_routes,
+    rider_routes,
+    order_routes,
+    vehicle_routes,
+    rider_location_routes,
+    delivery_partner_routes,
+    auth_routes,
+    profile_routes
+)
 
 
 @asynccontextmanager
@@ -54,8 +66,17 @@ app.add_middleware(
 )
 
 # Registrar routers
-app.include_router(health_routes.router)
+app.include_router(health_routes.router, prefix="/api")  # Health con prefix /api
+app.include_router(auth_routes.router, prefix="/api")  # Auth routes sin /v1
+app.include_router(profile_routes.router, prefix="/api")  # Profile routes sin /v1
+app.include_router(role_routes.router, prefix="/api/v1")
 app.include_router(user_routes.router, prefix="/api/v1")
+app.include_router(customer_routes.router, prefix="/api/v1")
+app.include_router(rider_routes.router, prefix="/api/v1")
+app.include_router(order_routes.router, prefix="/api/v1")
+app.include_router(vehicle_routes.router, prefix="/api/v1")
+app.include_router(rider_location_routes.router, prefix="/api/v1")
+app.include_router(delivery_partner_routes.router, prefix="/api/v1")
 
 
 @app.get("/", tags=["root"])

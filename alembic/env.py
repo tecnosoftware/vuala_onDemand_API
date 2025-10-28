@@ -15,7 +15,15 @@ from app.core.database import Base
 from app.config.settings import settings
 
 # Importar todos los modelos para que Alembic los detecte
+from app.models.enums import RiderStatus, VehicleType, OrderStatus
+from app.models.role import Role
 from app.models.user import User
+from app.models.customer import Customer
+from app.models.rider import Rider
+from app.models.order import Order
+from app.models.vehicle import Vehicle
+from app.models.rider_location import RiderLastLocation, RiderLocation
+from app.models.delivery_partner import DeliveryPartner
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.

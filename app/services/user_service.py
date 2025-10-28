@@ -1,8 +1,8 @@
 """
 Capa de servicio para la lógica de negocio de usuarios.
 """
-from typing import Optional, List
-from sqlalchemy.orm import Session
+from typing import Optional, List, Dict
+from sqlalchemy.orm import Session, joinedload
 from passlib.context import CryptContext
 from app.models.user import User
 from app.schemas.user import UserCreate, UserUpdate
@@ -53,9 +53,55 @@ class UserService:
         
         # Crear el usuario con la contraseña hasheada
         user_dict = user_data.model_dump(exclude={"password"})
-        user_dict["hashed_password"] = self._hash_password(user_data.password)
+        user_dict["password"] = self._hash_password(user_data.password)
         
         return self.repository.create(user_dict)
+    
+    def get_users_paginated(
+        self,
+        page: int = 1,
+        limit: int = 50,
+        role_id: Optional[int] = None
+    ) -> Dict:
+        """
+        Obtiene usuarios con paginación y filtros.
+        
+        Args:
+            page: Número de página
+            limit: Usuarios por página
+            role_id: Filtrar por ID de rol
+            
+        Returns:
+            Dict con users, total, pages, currentPage
+        """
+        # Query base con relación de role
+        query = self.db.query(User).options(
+            joinedload(User.role)
+        )
+        
+        # Filtro por role_id
+        if role_id:
+            query = query.filter(User.role_id == role_id)
+        
+        # Ordenar por fecha de creación descendente
+        query = query.order_by(User.created_at.desc())
+        
+        # Total de registros
+        total = query.count()
+        
+        # Paginación
+        skip = (page - 1) * limit
+        users = query.offset(skip).limit(limit).all()
+        
+        # Calcular total de páginas
+        pages = (total + limit - 1) // limit if total > 0 else 0
+        
+        return {
+            "users": users,
+            "total": total,
+            "pages": pages,
+            "currentPage": page
+        }
     
     def get_user(self, user_id: int) -> Optional[User]:
         """Obtiene un usuario por ID."""

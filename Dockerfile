@@ -26,20 +26,21 @@ COPY requirements.txt .
 RUN pip install --upgrade pip && \
     pip install -r requirements.txt
 
-# Copiar el código de la aplicación
-COPY ./app /app/app
-COPY ./alembic /app/alembic
+# Copiar configuración de alembic (para migraciones)
 COPY ./alembic.ini /app/alembic.ini
 
-# Crear usuario no-root para ejecutar la aplicación
-RUN useradd -m -u 1000 appuser && \
-    chown -R appuser:appuser /app
+# En desarrollo, el código se monta como volumen (no se copia)
+# En producción, descomentar las siguientes líneas:
+# COPY ./app /app/app
+# COPY ./alembic /app/alembic
 
-# Cambiar al usuario no-root
-USER appuser
+# Crear directorios necesarios con permisos correctos
+RUN mkdir -p /app/app /app/alembic
 
 # Exponer el puerto
 EXPOSE 8000
 
-# Comando para ejecutar la aplicación
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+# Comando para ejecutar la aplicación con hot-reload
+# --reload: Reinicia automáticamente cuando detecta cambios en el código
+# --reload-dir: Directorios a vigilar para cambios
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload", "--reload-dir", "/app/app"]

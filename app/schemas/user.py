@@ -2,52 +2,72 @@
 Schemas de Pydantic para validación de datos de usuario.
 """
 from datetime import datetime
-from typing import Optional
+from typing import Optional, List
 from pydantic import BaseModel, EmailStr, Field, ConfigDict
+
+
+class RoleNestedUser(BaseModel):
+    """Schema para rol anidado en usuario."""
+    id: int
+    name: str
+    
+    model_config = ConfigDict(from_attributes=True)
 
 
 class UserBase(BaseModel):
     """Schema base para usuario."""
-    email: EmailStr = Field(..., description="Email del usuario")
     username: str = Field(..., min_length=3, max_length=100, description="Nombre de usuario")
-    full_name: Optional[str] = Field(None, max_length=255, description="Nombre completo")
+    name: str = Field(..., max_length=255, description="Nombre completo")
+    email: EmailStr = Field(..., description="Email del usuario")
+    role_id: int = Field(..., description="ID del rol")
+    avatar: Optional[str] = Field(None, max_length=500, description="URL del avatar")
+    provider_id: Optional[str] = Field(None, max_length=255, description="ID del proveedor de autenticación")
+    provider_name: Optional[str] = Field(None, max_length=50, description="Nombre del proveedor")
 
 
-class UserCreate(UserBase):
+class UserCreate(BaseModel):
     """Schema para crear un usuario."""
+    username: str = Field(..., min_length=3, max_length=100)
+    name: str = Field(..., max_length=255)
+    email: EmailStr
     password: str = Field(..., min_length=8, max_length=100, description="Contraseña")
+    role_id: int
+    avatar: Optional[str] = Field(None, max_length=500)
+    provider_id: Optional[str] = Field(None, max_length=255)
+    provider_name: Optional[str] = Field(None, max_length=50)
 
 
 class UserUpdate(BaseModel):
     """Schema para actualizar un usuario."""
-    email: Optional[EmailStr] = None
     username: Optional[str] = Field(None, min_length=3, max_length=100)
-    full_name: Optional[str] = Field(None, max_length=255)
+    name: Optional[str] = Field(None, max_length=255)
+    email: Optional[EmailStr] = None
     password: Optional[str] = Field(None, min_length=8, max_length=100)
-    is_active: Optional[bool] = None
+    role_id: Optional[int] = None
+    avatar: Optional[str] = Field(None, max_length=500)
+    provider_id: Optional[str] = Field(None, max_length=255)
+    provider_name: Optional[str] = Field(None, max_length=50)
 
 
-class UserInDB(UserBase):
-    """Schema para usuario en la base de datos."""
-    id: int
-    is_active: bool
-    is_superuser: bool
-    created_at: datetime
-    updated_at: datetime
-    
-    model_config = ConfigDict(from_attributes=True)
-
-
-class UserResponse(UserBase):
+class UserResponse(BaseModel):
     """Schema para respuesta de usuario (sin datos sensibles)."""
     id: int
-    is_active: bool
-    created_at: datetime
+    username: str
+    name: str
+    email: str
+    role_id: int = Field(..., alias="roleId")
+    avatar: Optional[str] = None
+    created_at: datetime = Field(..., alias="createdAt")
+    role: Optional[RoleNestedUser] = None
     
-    model_config = ConfigDict(from_attributes=True)
+    model_config = ConfigDict(from_attributes=True, populate_by_name=True)
 
 
-class UserList(BaseModel):
-    """Schema para lista de usuarios."""
+class UserListResponse(BaseModel):
+    """Schema para lista de usuarios con paginación."""
+    users: List[UserResponse]
     total: int
-    users: list[UserResponse]
+    pages: int
+    current_page: int = Field(..., alias="currentPage")
+    
+    model_config = ConfigDict(populate_by_name=True)

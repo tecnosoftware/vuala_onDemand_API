@@ -1,10 +1,10 @@
 """
 Controlador para manejar las peticiones HTTP relacionadas con usuarios.
 """
-from typing import List
+from typing import List, Optional
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
-from app.schemas.user import UserCreate, UserUpdate, UserResponse, UserList
+from app.schemas.user import UserCreate, UserUpdate, UserResponse, UserListResponse
 from app.services.user_service import UserService
 
 
@@ -13,6 +13,40 @@ class UserController:
     
     def __init__(self, db: Session):
         self.service = UserService(db)
+    
+    def get_users(
+        self,
+        page: int = 1,
+        limit: int = 50,
+        role_id: Optional[int] = None
+    ) -> UserListResponse:
+        """
+        Lista usuarios con paginación y filtros.
+        
+        Args:
+            page: Número de página
+            limit: Usuarios por página
+            role_id: Filtrar por ID de rol
+            
+        Returns:
+            Lista paginada de usuarios
+        """
+        result = self.service.get_users_paginated(
+            page=page,
+            limit=limit,
+            role_id=role_id
+        )
+        
+        users_response = [
+            UserResponse.model_validate(u) for u in result["users"]
+        ]
+        
+        return UserListResponse(
+            users=users_response,
+            total=result["total"],
+            pages=result["pages"],
+            currentPage=result["currentPage"]
+        )
     
     def create_user(self, user_data: UserCreate) -> UserResponse:
         """
@@ -61,21 +95,6 @@ class UserController:
                 detail="Usuario no encontrado"
             )
         return UserResponse.model_validate(user)
-    
-    def get_all_users(self, skip: int = 0, limit: int = 100) -> UserList:
-        """
-        Obtiene todos los usuarios con paginación.
-        
-        Args:
-            skip: Cantidad de registros a saltar
-            limit: Límite de registros a retornar
-            
-        Returns:
-            Lista de usuarios
-        """
-        users = self.service.get_all_users(skip=skip, limit=limit)
-        users_response = [UserResponse.model_validate(user) for user in users]
-        return UserList(total=len(users_response), users=users_response)
     
     def update_user(self, user_id: int, user_data: UserUpdate) -> UserResponse:
         """
